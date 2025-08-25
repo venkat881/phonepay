@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Enter PIN</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Google Fonts for clean typography -->
+    <link href="https://fonts.googleapis.com/css?family=Inter:400,500,700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --purple: #7c3aed;
+            --gray: #e5e7eb;
+            --dark: #222;
+            --green: #22c55e;
+            --circle-size: 18px;
+            --key-size: 60px;
+            --icon-size: 24px;
+            --transition: 0.2s;
+        }
+        body {
+            background: #fff;
+            font-family: 'Inter', Arial, sans-serif;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+        }
+        .header {
+            margin-top: 48px;
+            text-align: center;
+        }
+        .lock-icon {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .lock-icon svg {
+            width: var(--icon-size);
+            height: var(--icon-size);
+            color: var(--purple);
+        }
+        .header-text {
+            font-size: 1.15rem;
+            color: var(--dark);
+            font-weight: 500;
+            letter-spacing: 0.01em;
+        }
+        .pin-circles {
+            display: flex;
+            justify-content: center;
+            gap: 18px;
+            margin: 36px 0 32px 0;
+        }
+        .circle {
+            width: var(--circle-size);
+            height: var(--circle-size);
+            border-radius: 50%;
+            border: 2px solid var(--gray);
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: border-color var(--transition);
+        }
+        .circle.filled {
+            border-color: var(--purple);
+            background: var(--purple);
+            position: relative;
+        }
+        .circle.filled::after {
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #fff;
+            display: block;
+            margin: auto;
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--purple);
+            box-shadow: 0 0 0 2px #fff;
+        }
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, var(--key-size));
+            grid-template-rows: repeat(4, var(--key-size));
+            gap: 18px;
+            justify-content: center;
+            margin-bottom: 32px;
+        }
+        .key {
+            width: var(--key-size);
+            height: var(--key-size);
+            border-radius: 50%;
+            background: #fff;
+            border: none;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--purple);
+            box-shadow: 0 2px 8px rgba(60, 60, 100, 0.04);
+            cursor: pointer;
+            transition: background var(--transition), box-shadow var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            outline: none;
+            user-select: none;
+        }
+        .key:active {
+            background: var(--gray);
+        }
+        .key.icon {
+            color: var(--purple);
+            font-size: 1.3rem;
+            background: #fff;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .key.icon svg {
+            width: 22px;
+            height: 22px;
+            pointer-events: none;
+        }
+        .submit-btn {
+            position: fixed;
+            bottom: 32px;
+            right: 32px;
+            background: var(--green);
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            width: 56px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 16px rgba(60, 60, 100, 0.08);
+            cursor: pointer;
+            font-size: 1.7rem;
+            transition: background var(--transition), box-shadow var(--transition);
+            outline: none;
+            z-index: 10;
+        }
+        .submit-btn:active {
+            background: #16a34a;
+        }
+        .submit-btn svg {
+            width: 28px;
+            height: 28px;
+            color: #fff;
+        }
+        @media (max-width: 500px) {
+            .keypad {
+                gap: 12px;
+                --key-size: 48px;
+            }
+            .submit-btn {
+                width: 48px;
+                height: 48px;
+                right: 16px;
+                bottom: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="lock-icon">
+            <!-- Lock SVG Icon -->
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="6" y="10" width="12" height="10" rx="2" stroke="currentColor"/>
+                <path d="M8 10V7a4 4 0 1 1 8 0v3" stroke="currentColor"/>
+            </svg>
+        </div>
+        <div class="header-text">Enter Your Current PIN</div>
+    </div>
+    <div class="pin-circles" id="pinCircles">
+        <div class="circle"></div>
+        <div class="circle"></div>
+        <div class="circle"></div>
+        <div class="circle"></div>
+        <div class="circle"></div>
+        <div class="circle"></div>
+    </div>
+    <div class="keypad" id="keypad">
+        <!-- Numeric keys 1-9 -->
+        <button class="key">1</button>
+        <button class="key">2</button>
+        <button class="key">3</button>
+        <button class="key">4</button>
+        <button class="key">5</button>
+        <button class="key">6</button>
+        <button class="key">7</button>
+        <button class="key">8</button>
+        <button class="key">9</button>
+        <!-- Empty for layout -->
+        <div></div>
+        <button class="key">0</button>
+        <!-- Backspace icon -->
+        <button class="key icon" id="backspaceBtn" aria-label="Delete">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M19 7v10a2 2 0 0 1-2 2H8a2 2 0 0 1-1.41-.59l-4.3-4.3a2 2 0 0 1 0-2.82l4.3-4.3A2 2 0 0 1 8 5h9a2 2 0 0 1 2 2z" stroke="currentColor"/>
+                <path d="M12 9l3 3-3 3" stroke="currentColor"/>
+            </svg>
+        </button>
+    </div>
+    <a href="done.html"><button class="submit-btn" id="submitBtn" aria-label="Submit PIN">
+        <!-- Tick SVG Icon -->
+        <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path d="M5 13l4 4L19 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+    </button></a>
+    <script>
+        const pinCircles = document.getElementById('pinCircles').children;
+        const keypad = document.getElementById('keypad');
+        const backspaceBtn = document.getElementById('backspaceBtn');
+        const submitBtn = document.getElementById('submitBtn');
+        let pin = [];
+
+        function updateCircles() {
+            for (let i = 0; i < 6; i++) {
+                pinCircles[i].classList.toggle('filled', i < pin.length);
+            }
+        }
+
+        keypad.addEventListener('click', function(e) {
+            if (e.target.classList.contains('key') && !e.target.classList.contains('icon')) {
+                if (pin.length < 6) {
+                    pin.push(e.target.textContent);
+                    updateCircles();
+                }
+            }
+        });
+
+        backspaceBtn.addEventListener('click', function() {
+            if (pin.length > 0) {
+                pin.pop();
+                updateCircles();
+            }
+        });
+
+        submitBtn.addEventListener('click', function() {
+            if (pin.length === 6) {
+                // Handle PIN submit (e.g., send to server)
+                alert('PIN entered: ' + pin.join(''));
+                pin = [];
+                updateCircles();
+            }
+        });
+
+        // Optional: allow keyboard input
+        document.addEventListener('keydown', function(e) {
+            if (e.key >= '0' && e.key <= '9' && pin.length < 6) {
+                pin.push(e.key);
+                updateCircles();
+            } else if (e.key === 'Backspace') {
+                if (pin.length > 0) {
+                    pin.pop();
+                    updateCircles();
+                }
+            } else if (e.key === 'Enter' && pin.length === 6) {
+                submitBtn.click();
+            }
+        });
+
+        updateCircles();
+    </script>
+</body>
+</html>

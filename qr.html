@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=430, initial-scale=1" />
+    <title>UPI QR Scanner</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: #070707;
+            max-width: 430px; /* iPhone 16 Pro Max width */
+            margin: auto;
+            min-height: 100vh;
+            box-shadow: 0 0 24px #ccc;
+        }
+        header {
+            background: #0a0a0a;
+            color: #fff;
+            padding: 24px 0 16px 0;
+            border-radius: 0 0 24px 24px;
+            box-shadow: 0 2px 8px #e0e7ff;
+            text-align: center;
+        }
+        main {
+            padding: 20px;
+        }
+        video {
+            width: 100%;
+            border-radius: 16px;
+            border: 2px solid #6366f1;
+            box-shadow: 0 2px 8px #e0e7ff;
+            margin-bottom: 16px;
+            background: #fff;
+        }
+        #result, #error {
+            margin-top: 12px;
+            font-size: 1.1em;
+            min-height: 1.5em;
+            text-align: center;
+        }
+        #result {
+            font-weight: 500;
+            color: #22c55e;
+            transition: color 0.2s;
+        }
+        #error {
+            color: #ef4444;
+        }
+        .details-box {
+            display: none;
+            margin-top: 18px;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px #e0e7ff;
+            padding: 18px 16px 12px 16px;
+            text-align: left;
+            animation: fadeIn 0.5s;
+        }
+        .details-label {
+            font-size: 1em;
+            color: #6366f1;
+            margin-bottom: 6px;
+            font-weight: 600;
+            display: block;
+        }
+        .details-input {
+            width: 100%;
+            padding: 10px 12px;
+            font-size: 1.1em;
+            border: 1.5px solid #d1d5db;
+            border-radius: 8px;
+            margin-bottom: 14px;
+            background: #f3f4f6;
+            color: #222;
+            outline: none;
+            transition: border 0.2s;
+        }
+        .details-input:focus {
+            border-color: #6366f1;
+            background: #fff;
+        }
+        .amount-box {
+            margin-top: 8px;
+        }
+        .pay-btn {
+            width: 100%;
+            padding: 12px 0;
+            background: #4f46e5;
+            color: #fff;
+            font-size: 1.15em;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            box-shadow: 0 2px 8px #e0e7ff;
+            transition: background 0.2s;
+        }
+        .pay-btn:active {
+            background: #4338ca;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>UPI QR Scanner</h1>
+    </header>
+    <main>
+        <video id="video" autoplay muted playsinline></video>
+        <canvas id="canvas" style="display:none;"></canvas>
+        <div id="result">Scanning...</div>
+        <div id="error"></div>
+
+        <div class="details-box" id="detailsBox">
+            <label class="details-label" for="holderName">Holder Name / UPI ID</label>
+            <input type="text" id="holderName" class="details-input" readonly />
+
+            <label class="details-label" for="holderAccount">Account Info</label>
+            <input type="text" id="holderAccount" class="details-input" readonly />
+
+            <div class="amount-box">
+                <label class="details-label" for="amount">Enter Amount (₹)</label>
+                <input type="number" id="amount" class="details-input" min="1" max="100000" placeholder="Amount" />
+            </div>
+            <a href="pin.html"><button class="pay-btn" onclick="alert('Payment flow not implemented')">Pay Now</button></a>
+        </div>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr/dist/jsQR.js"></script>
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const context = canvas.getContext('2d');
+        const resultDiv = document.getElementById('result');
+        const errorDiv = document.getElementById('error');
+        const detailsBox = document.getElementById('detailsBox');
+        const holderName = document.getElementById('holderName');
+        const holderAccount = document.getElementById('holderAccount');
+        let scanning = true;
+
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: { ideal: "environment" },
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    }
+                });
+                video.srcObject = stream;
+                video.setAttribute('playsinline', true);
+                video.play();
+                requestAnimationFrame(scanFrame);
+            } catch (err) {
+                errorDiv.textContent = "Camera error: " + err.message;
+                scanning = false;
+            }
+        }
+
+        function scanFrame() {
+            if (!scanning) return;
+            if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                context.drawImage(video, 0, 0, canvas.width, canvas.height);
+                const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+
+                const code = jsQR(imageData.data, imageData.width, imageData.height, {
+                    inversionAttempts: "attemptBoth",
+                });
+
+                if (code) {
+                    drawBoundingBox(code.location);
+                    parseUPI(code.data);
+                    scanning = false;
+                    stopCamera();
+                    return;
+                } else {
+                    resultDiv.textContent = "No QR code detected yet.";
+                    resultDiv.style.color = "black";
+                }
+            }
+            requestAnimationFrame(scanFrame);
+        }
+
+        function parseUPI(data) {
+            try {
+                const url = new URL(data);
+                const pa = url.searchParams.get("pa");
+                const pn = url.searchParams.get("pn");
+                let name = pn ? decodeURIComponent(pn) : "Unknown";
+                let accountInfo = "";
+
+                if (/^\d{10}/.test(pa)) {
+                    let mobile = pa.split(/[-@]/)[0];
+                    accountInfo = "Mobile: " + mobile;
+                } else {
+                    accountInfo = "UPI ID: " + pa;
+                }
+
+                resultDiv.textContent = "QR code detected!";
+                resultDiv.style.color = "#22c55e";
+                holderName.value = name;
+                holderAccount.value = accountInfo;
+                detailsBox.style.display = "block";
+            } catch (e) {
+                resultDiv.textContent = "Invalid UPI QR format";
+                resultDiv.style.color = "red";
+                detailsBox.style.display = "none";
+            }
+        }
+
+        function drawBoundingBox(location) {
+            context.beginPath();
+            context.moveTo(location.topLeftCorner.x, location.topLeftCorner.y);
+            context.lineTo(location.topRightCorner.x, location.topRightCorner.y);
+            context.lineTo(location.bottomRightCorner.x, location.bottomRightCorner.y);
+            context.lineTo(location.bottomLeftCorner.x, location.bottomLeftCorner.y);
+            context.closePath();
+            context.lineWidth = 4;
+            context.strokeStyle = '#ef4444';
+            context.stroke();
+        }
+
+        function stopCamera() {
+            const stream = video.srcObject;
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+            video.srcObject = null;
+        }
+
+        startCamera();
+    </script>
+</body>
+</html>
